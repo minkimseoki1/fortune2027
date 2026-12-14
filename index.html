@@ -862,6 +862,9 @@ function fromCode(c){if(!/^[0-9a-z]{10}$/.test(c))return null;const pp=[0,2,4,6]
   const cnt=[0,0,0,0,0];[P.year,P.month,P.day].concat(P.hour?[P.hour]:[]).forEach(([g,z])=>{cnt[Math.floor(g/2)]++;cnt[ZHI_EL[z]]++;});
   const need=+c[8],prod=PRODUCTS[need]&&PRODUCTS[need][parseInt(c[9],36)];if(!prod)return null;
   return {P,cnt,need,minC:Math.min(...cnt),prod,text:STEM_TEXT[P.day[0]]};}
+/* 12/14 감열 인쇄에서 QR이 잘 안 읽혀서 키움: 한 칸 = 프린터 점 7개(0.875mm, 203dpi). 영수증 1단위 = 66mm/208 */
+const QR_MOD=0.875/(66/208);
+const QR_INK=+(new URLSearchParams(location.search).get('qrink')||0.12)/(66/208);   // 12/14 감열지 번짐 보정: 검은 칸 테두리를 0.12mm(약 프린터 점 1개)씩 안쪽으로. 더 번지면 ?qrink=0.18
 const RESULT_URL=new URLSearchParams(location.search).get('qrbase')||CONFIG.resultUrl;   // ?qrbase= 시험용
 let rcSeq=0;
 /* 클로버: 디자인 파일(receipt-base.svg)의 왼쪽 클로버 그대로 — 가운데(54.19, 398.57) 기준 */
@@ -945,9 +948,9 @@ function receiptHTML(r,screen=false){   // screen: 화면 속 영수증(제품 =
   ['1. 인스타그램 @vergum_making 팔로우','2. @vergum_making 태그해서 공트페 스토리 올리기','3. 이 쿠폰과 스토리를 직원에게 보여 주기'].forEach(t=>{y+=13;text(y,esc(t),RCL.M,` letter-spacing="-.25"`);});
   y+=12;text(y,'버금 메이킹 부스에서 사는 모든 제품 10% 할인',RCL.S);
   /* 12/14 휴대폰으로 결과 보기 QR (인쇄용에만, 결과 주소가 정해졌을 때만) */
-  if(RESULT_URL&&!document.documentElement.classList.contains('phone')){const M=QR(RESULT_URL+'#'+resultCode(r)),n=M.length,u=1.25,sz=n*u,qx=cx-sz/2,qy=y+12;let d='';
-    M.forEach((row,yy)=>row.forEach((b,xx)=>{if(b)d+=`M${(qx+xx*u).toFixed(2)} ${(qy+yy*u).toFixed(2)}h${u}v${u}h-${u}z`;}));
-    g+=`<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`;y=qy+sz+11;text(y,'휴대폰으로 찍으면 내 운세를 다시 볼 수 있어요',RCL.S);}
+  if(RESULT_URL&&!document.documentElement.classList.contains('phone')){const M=QR(RESULT_URL+'#'+resultCode(r)),n=M.length,u=QR_MOD,sz=n*u,qx=cx-sz/2,qy=y+4*u;let d='';
+    const e=screen?0:QR_INK,w=(u-2*e).toFixed(3);M.forEach((row,yy)=>row.forEach((b,xx)=>{if(b)d+=`M${(qx+xx*u+e).toFixed(3)} ${(qy+yy*u+e).toFixed(3)}h${w}v${w}h-${w}z`;}));   // 검은 칸을 가장자리에서 QR_INK만큼 줄여 찍음(번짐 보정)
+    g+=`<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`;y=qy+sz+4*u+2;text(y,'휴대폰으로 찍으면 내 운세를 다시 볼 수 있어요',RCL.S);}
 
   /* ── 맨 아래: 디자인 그대로 (2027 · HAPPY NEW YEAR · @vergum_making) — 디자인에서 안내 끝(627.09)과의 간격 그대로 ── */
   const dy=y-627.09,UP=12,H=RC.H+dy-UP;   // UP: HAPPY NEW YEAR가 한 줄이 되며 줄어든 높이
@@ -1020,7 +1023,7 @@ function phoneShare(r){
     <button class="btn" id="shStory" disabled>② 인스타 스토리에 올리기</button>
     <p>올릴 때 <u>@vergum_making</u>을 태그해 주세요. 버튼을 누르면 태그가 복사돼요.</p>
     <p class="s3">③ 올린 스토리와 영수증 쿠폰을 버금 메이킹 부스(B026) 직원에게 보여 주세요.</p>
-    <button class="lnk" id="shLink">친구에게 내 운세 링크 보내기</button></div>`:`<a class="ig" href="${IG_URL}">인스타그램 @vergum_making</a>`)+`<div id="toast"></div>`;
+    <button class="btn sub" id="shLink" style="margin-top:16px">친구에게 내 운세 링크 보내기</button></div>`:`<a class="ig" href="${IG_URL}">인스타그램 @vergum_making</a>`)+`<div id="toast"></div>`;
     if(r)phoneShare(r);};
   document.body.appendChild(box);draw();document.fonts.ready.then(draw);})();
 (function(){const q=new URLSearchParams(location.search);if(document.documentElement.classList.contains('phone'))return;
